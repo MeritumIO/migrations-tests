@@ -1,0 +1,76 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        php: [php84, php85]
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: migrations_tests
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_DATABASE: migrations_tests
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        options: >-
+          --health-cmd "mysqladmin ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 3306:3306
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: cachix/install-nix-action@v27
+        with:
+          github_access_token: ${{ secrets.GITHUB_TOKEN }}
+
+      - run: nix develop .#${{ matrix.php }} --command composer install
+
+      - name: PostgreSQL
+        run: |
+          nix develop .#${{ matrix.php }} --command vendor/bin/strata migration:run --force
+          nix develop .#${{ matrix.php }} --command vendor/bin/strata migration:status
+          nix develop .#${{ matrix.php }} --command vendor/bin/strata migration:rollback --force
+        env:
+          DB_DRIVER: pgsql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 5432
+          DB_DATABASE: migrations_tests
+          DB_USERNAME: postgres
+          DB_PASSWORD: postgres
+          APP_ENV: testing
+
+      - name: MySQL
+        run: |
+          nix develop .#${{ matrix.php }} --command vendor/bin/strata migration:run --force
+          nix develop .#${{ matrix.php }} --command vendor/bin/strata migration:status
+          nix develop .#${{ matrix.php }} --command vendor/bin/strata migration:rollback --force
+        env:
+          DB_DRIVER: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: migrations_tests
+          DB_USERNAME: root
+          DB_PASSWORD: ""
+          APP_ENV: testing

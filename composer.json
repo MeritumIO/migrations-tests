@@ -1,0 +1,35 @@
+{
+  "name": "meritumio/migrations-tests",
+  "description": "Integration tests for meritum/migrations",
+  "type": "project",
+  "authors": [
+    {
+      "name": "Mike Georgeff",
+      "email": "mike@georgeff.co",
+      "role": "Author"
+    }
+  ],
+  "require": {
+    "php": "^8.4",
+    "meritum/migrations": "dev-main"
+  },
+  "require-dev": {
+    "bnf/phpstan-psr-container": "^1.0",
+    "phpstan/phpstan": "^2.0",
+    "phpunit/phpunit": "^11.0"
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "MeritumIO\\MigrationsTests\\": "tests/"
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true,
+  "config": {
+    "sort-packages": true
+  },
+  "scripts": {
+    "test": ["vendor/bin/phpunit"],
+    "analyze": ["vendor/bin/phpstan"]
+  }
+}
